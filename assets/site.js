@@ -8,7 +8,17 @@
   function U(x) { if (!/^\//.test(x)) return x; var m = /^\/([^#?]*)(.*)$/.exec(x), q = m[1]; return root + (/\.\w+$/.test(q) ? q : q + (q && !/\/$/.test(q) ? '/' : '') + 'index.html') + m[2]; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var s = load(), root = document.body.dataset.root || './', page = document.body.dataset.page;
-  function log(t, k) { var x = load(); x.events = (x.events || []).slice(-499); x.events.push({ t: t, k: k || '', p: page, at: Date.now() }); save(x); }
+  // 들어온 경로는 방문마다 한 번만 적는다. 개인정보는 넣지 않는다
+  function from() { var h = ''; try { h = document.referrer && new URL(document.referrer).hostname; } catch (e) {} return !h || h === location.hostname ? '직접·앱' : /(^|\.)naver\./.test(h) ? '네이버' : /(chatgpt|openai|perplexity|claude|gemini|copilot)\./.test(h) ? 'AI 답변' : /(^|\.)google\./.test(h) ? '구글' : '기타'; }
+  var LK = 'jayeonsarm.link', VS = 'jayeonsarm.visit', visit = null;
+  function log(t, k) { var x = load(); x.events = (x.events || []).slice(-999); x.events.push({ t: t, k: k || '', p: page, s: visit && visit.src, at: Date.now() }); save(x); }
+  try { visit = JSON.parse(sessionStorage.getItem(VS)); } catch (e) {}
+  if (!visit) visit = { src: from() };
+  // 홍보 링크(?l=…)로 들어오면 30일 동안 기억했다가 상담 신청에 붙인다
+  var lid = (/[?&]l=([a-z0-9]{4,12})(?:&|$)/.exec(location.search) || [])[1];
+  if (lid && (s.links || []).some(function (l) { return l.id === lid; })) { try { localStorage.setItem(LK, JSON.stringify({ id: lid, at: Date.now() })); } catch (e) {} if (visit.link !== lid) { visit.link = lid; log('visit', lid); } }
+  try { sessionStorage.setItem(VS, JSON.stringify(visit)); } catch (e) {}
+  function linkId() { try { var l = JSON.parse(localStorage.getItem(LK)); return l && Date.now() - l.at < 30 * 864e5 ? l.id : ''; } catch (e) { return ''; } }
   log('view');
 
   var mb = $('.menu-btn'), gnb = $('#gnb');
@@ -27,6 +37,24 @@
   var n = s.notice, today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), box = $('[data-notice]');
   if (box && n && n.on && n.text && (!n.from || n.from <= today) && (!n.to || today <= n.to)) { box.firstElementChild.textContent = n.text; box.hidden = false; }
   if (s.hours) $$('[data-hours]').forEach(function (el) { if (s.hours[el.dataset.hours]) el.textContent = s.hours[el.dataset.hours]; });
+  // 진료시간에 더한 줄과 휴진 안내
+  $$('.hours').forEach(function (t) { (s.hoursMore || []).forEach(function (h) { t.tBodies[0].insertAdjacentHTML('beforeend', '<tr><th scope="row">' + esc(h.label) + (h.days ? ' (' + esc(h.days) + ')' : '') + '</th><td>' + esc(h.time) + (h.memo ? ' <small>' + esc(h.memo) + '</small>' : '') + '</td></tr>'); }); if (s.hoursNote) t.insertAdjacentHTML('afterend', '<p class="note">' + esc(s.hoursNote) + '</p>'); });
+  // 진료 페이지: 관리자에서 고친 제목, 첫 문단, 질문
+  var PG = s.pages && s.pages[page];
+  if (PG) {
+    var h1 = $('main h1'), an = $('main .answer'), fb = $('main .faq');
+    if (PG.h1 && h1) h1.textContent = PG.h1;
+    if (PG.lead && an) an.innerHTML = esc(PG.lead).replace(/\*\*(.+?)\*\*/g, '<strong class="em-b">$1</strong>').replace(/\n/g, '<br>');
+    if (PG.faq) {
+      if (!fb && PG.faq.length) { var bn = $('main .band'), hs = '<section class="sec"><div class="wrap"><h2>자주 묻는 질문</h2><div class="faq"></div></div></section>'; if (bn) bn.insertAdjacentHTML('beforebegin', hs); else $('main').insertAdjacentHTML('beforeend', hs); fb = $('main .faq'); }
+      if (fb) { fb.innerHTML = PG.faq.map(function (q) { return '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]).replace(/\n/g, '<br>') + '</p></details>'; }).join(''); fb.closest('section').hidden = !PG.faq.length; }
+    }
+  }
+  // 푸터: 전화번호는 버튼과 문장 속까지 같이 바꾼다
+  if (s.foot) {
+    var F = s.foot, was = $('[data-ft=tel]').textContent; $$('[data-ft]').forEach(function (e) { if (F[e.dataset.ft]) e.textContent = F[e.dataset.ft]; });
+    if (F.tel && F.tel !== was) { $$('a[href^="tel:"]').forEach(function (a) { a.href = 'tel:' + F.tel.replace(/-/g, ''); }); var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), nd; while ((nd = w.nextNode())) if (nd.data.indexOf(was) >= 0 && !/^(SCRIPT|STYLE)$/.test(nd.parentNode.nodeName)) nd.data = nd.data.split(was).join(F.tel); }
+  }
   // 의료진: 관리자에서 저장한 목록으로 다시 그린다
   if (s.doctors) {
     var D = s.doctors.filter(function (d) { return d.on !== false; }), a = $('[data-drs]'), b = $('[data-drfull]'), j = $('[data-drjump]');
@@ -35,14 +63,14 @@
     if (j) j.innerHTML = D.map(function (d) { return '<a href="#' + esc(d.id) + '">' + esc(d.name) + '</a>'; }).join('');
   }
   $$('[data-meals]').forEach(function (el) {
-    if (!s.meals || !s.meals.length) return;
-    s.meals.slice().reverse().forEach(function (m) { el.insertAdjacentHTML('afterbegin', '<figure class="meal"><img src="' + esc(m.img) + '" alt="' + esc(m.date + ' ' + m.type) + ' 환자 식단"><figcaption><time datetime="' + esc(m.date) + '">' + (+m.date.slice(5, 7)) + '월 ' + (+m.date.slice(8)) + '일</time> ' + esc(m.type) + '</figcaption></figure>'); });
+    var ML = (s.meals || []).filter(function (m) { return m.on !== false; }); if (!ML.length) return;
+    ML.slice().reverse().forEach(function (m) { el.insertAdjacentHTML('afterbegin', '<figure class="meal"><img src="' + esc(m.img) + '" alt="' + esc(m.date + ' ' + m.type) + ' 환자 식단"><figcaption><time datetime="' + esc(m.date) + '">' + (+m.date.slice(5, 7)) + '월 ' + (+m.date.slice(8)) + '일</time> ' + esc(m.type) + '</figcaption></figure>'); });
     while (el.children.length > +el.dataset.meals) el.lastElementChild.remove();
   });
 
   if (s.fees) $$('[data-fee]').forEach(function (el) { var v = s.fees[el.dataset.fee]; if (v) el.textContent = v; });
   if (s.feeDate) $$('[data-feedate]').forEach(function (el) { el.textContent = s.feeDate; });
-  var pm = $('[data-progs-more]'), pg = $('[data-progs]'); if (pm && s.programs) s.programs.slice().reverse().forEach(function (p) { if (p.img) pg.insertAdjacentHTML('afterbegin', T.prog(p, U)); else pm.insertAdjacentHTML('afterbegin', '<li><time datetime="' + esc(p.date) + '">' + esc(p.date.replace(/-/g, '.')) + '</time>' + esc(p.name) + '</li>'); });
+  var pm = $('[data-progs-more]'), pg = $('[data-progs]'); if (pm && s.programs) s.programs.filter(function (p) { return p.on !== false; }).reverse().forEach(function (p) { if (p.img) pg.insertAdjacentHTML('afterbegin', T.prog(p, U)); else pm.insertAdjacentHTML('afterbegin', '<li><time datetime="' + esc(p.date) + '">' + esc(p.date.replace(/-/g, '.')) + '</time>' + esc(p.name) + '</li>'); });
   var fx = $('[data-faq-extra]'), ok = (s.drafts || []).filter(function (d) { return d.ok; }); if (fx && ok.length) { fx.hidden = false; $('.faq', fx).innerHTML = ok.map(function (d) { return '<details><summary>' + esc(d.q) + '</summary><p>' + esc(d.a) + '</p></details>'; }).join(''); }
 
   // 메인 배너
@@ -104,6 +132,13 @@
   var fq = $('#fq');
   if (fq) {
     if (s.fees) $$('tr[data-n]').forEach(function (tr) { var v = s.fees[tr.dataset.n]; if (v) tr.lastElementChild.textContent = v; });
+    $$('.fee-g').forEach(function (g) { // 관리자에서 더하거나 공개를 끈 항목
+      var c = $('summary span', g), nm = g.querySelector('summary').firstChild.data.trim(), tb = $('tbody', g);
+      (s.feeAdd || []).forEach(function (a) { if (a.g === nm) tb.insertAdjacentHTML('beforeend', '<tr data-n="' + esc(a.n.toLowerCase().replace(/\s/g, '')) + '"><td>' + esc(a.n) + '</td><td>' + esc(a.v) + '</td></tr>'); });
+      Array.prototype.slice.call(tb.rows).forEach(function (tr) { if ((s.feeOff || {})[tr.dataset.n]) tr.remove(); });
+      if (s.feeAdd || s.feeOff) c.textContent = tb.rows.length + '개';
+    });
+    var mt; fq.addEventListener('input', function () { clearTimeout(mt); mt = setTimeout(function () { var t = fq.value.trim().replace(/\d{3,}/g, '').slice(0, 20); if (t.length > 1 && /^찾는 항목이 없/.test($('#fq-n').textContent)) log('miss', t); }, 1500); });
     var gs = $$('.fee-g'), init = gs.map(function (g) { return g.open; });
     fq.addEventListener('input', function () {
       var t = fq.value.toLowerCase().replace(/\s/g, ''), hit = 0;
@@ -119,7 +154,8 @@
     e.preventDefault(); var d = Object.fromEntries(new FormData(f)), msg = $('.form-msg', f);
     if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(d.tel.replace(/\s/g, ''))) { msg.textContent = '연락처를 다시 확인해 주세요.'; f.elements.tel.focus(); return; }
     if (f.dataset.endpoint) { fetch(f.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(function (r) { if (!r.ok) throw 0; msg.textContent = '접수했습니다. 진료시간에 전화드리겠습니다.'; f.reset(); }).catch(function () { msg.textContent = '접수하지 못했습니다. 전화 1833-7773으로 문의해 주세요.'; }); return; }
-    var x = load(); x.inbox = x.inbox || []; x.inbox.unshift({ no: Date.now(), at: new Date().toLocaleString('ko-KR'), name: d.name, tel: d.tel, topic: d.topic, time: d.time, st: '새 문의' });
-    msg.textContent = save(x) ? '시안이라 병원에는 전달되지 않습니다. 관리자 문의함에서 확인하실 수 있습니다.' : '저장하지 못했습니다.'; f.reset(); log('ask', d.topic);
+    var x = load(); x.inbox = x.inbox || []; x.inbox.unshift({ no: Date.now(), at: new Date().toLocaleString('ko-KR'), name: d.name, tel: d.tel, topic: d.topic, time: d.time, where: $('main h1').textContent, src: visit.src, link: linkId(), st: '신규' });
+    var al = x.alert || {}, mk = function (t) { return String(t || '').replace(/^(\d{2,4})-?\d{3,4}-?(\d{4})$/, '$1-****-$2'); }; [[al.sk, '담당자 알림', '카카오 알림톡', al.to], [al.ss, '담당자 알림', '문자', al.to], [al.gk, '신청자 안내', '카카오 알림톡', d.tel], [al.gs, '신청자 안내', '문자', d.tel]].forEach(function (z) { if (z[0]) (x.sent = x.sent || []).unshift({ at: new Date().toLocaleString('ko-KR'), kind: z[1], ch: z[2], to: mk(z[3]), res: '시안이라 보내지 않음' }); });
+    msg.textContent = save(x) ? '시안이라 병원에는 전달되지 않습니다. 관리자의 상담 신청에서 확인하실 수 있습니다.' : '저장하지 못했습니다.'; f.reset(); log('ask', d.topic);
   });
 })();
