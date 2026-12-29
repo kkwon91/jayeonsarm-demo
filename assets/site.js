@@ -91,8 +91,8 @@
     var show = function (n) { sl[cur].hidden = true; cur = (n + sl.length) % sl.length; sl[cur].hidden = false; $('[data-count]', M).textContent = (cur + 1) + ' / ' + sl.length; video(); next(); };
     var next = function () { clearTimeout(tm); if (!paused && sl.length > 1) tm = setTimeout(function () { if (document.hidden || M.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) next(); else show(cur + 1); }, 9000); };
     $('[data-prev]', M).onclick = function () { show(cur - 1); }; $('[data-next]', M).onclick = function () { show(cur + 1); };
-    pb.onclick = function () { paused = !paused; pb.textContent = paused ? '재생' : '멈춤'; video(); next(); };
-    if (paused) pb.textContent = '재생'; $('[data-count]', M).textContent = '1 / ' + sl.length; $('[data-ctl]', M).hidden = sl.length < 2 && !sl[0].dataset.yt && !sl[0].dataset.file;
+    pb.onclick = function () { paused = !paused; pb.textContent = paused ? '재생' : '멈춤'; pb.classList.toggle('is-off', paused); video(); next(); };
+    if (paused) { pb.textContent = '재생'; pb.classList.add('is-off'); } $('[data-count]', M).textContent = '1 / ' + sl.length; $('[data-ctl]', M).hidden = sl.length < 2 && !sl[0].dataset.yt && !sl[0].dataset.file;
     var x0; M.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true }); M.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
     var start = function () { setTimeout(function () { ready = true; video(); next(); }, 1200); }; if (document.readyState === 'complete') start(); else addEventListener('load', start);
   }
@@ -148,14 +148,35 @@
     $$('.jump a').forEach(function (a) { a.addEventListener('click', function () { var d = document.getElementById(a.getAttribute('href').slice(1)); if (d) d.open = true; }); });
   }
 
+  // 옆으로 넘기는 목록: 단추와 진행 막대. 휴대폰에서는 손으로 민다
+  $$('[data-roll]').forEach(function (R) {
+    var L = R.firstElementChild, bar = $('.roll-b i', R), b = R.querySelectorAll('[data-r]');
+    function at() { var w = L.scrollWidth, m = w - L.clientWidth; R.classList.toggle('fit', m < 4); bar.style.width = L.clientWidth / w * 100 + '%'; bar.style.left = L.scrollLeft / w * 100 + '%'; b[0].disabled = L.scrollLeft < 4; b[1].disabled = L.scrollLeft > m - 4; }
+    b.forEach(function (x) { x.addEventListener('click', function () { var c = L.children, step = c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : L.clientWidth; L.scrollBy({ left: step * x.dataset.r, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
+    L.addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); addEventListener('load', at); at();
+  });
+  // 병실 사진 바꿔 보기
+  $$('[data-tabs]').forEach(function (B) { var b = B.querySelectorAll('.st-b button'), g = B.querySelectorAll('.st-r figure'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, k) { y.setAttribute('aria-pressed', k === i); g[k].hidden = k !== i; }); }); }); });
+  $$('[data-top]').forEach(function (x) { x.addEventListener('click', function () { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
+  // 현재 위치 줄: 하나를 열면 다른 하나는 닫는다
+  document.addEventListener('click', function (e) { $$('.tr-d[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; }); });
+  // 상담 칸: 넓은 화면은 처음부터 보이고, 닫으면 이번 방문 동안 접어 둔다. 휴대폰은 눌렀을 때만 연다
+  var qa = $('[data-qa]');
+  if (qa) {
+    var QK = 'jayeonsarm.qa', op = $$('[data-qa-open]'), sh = function (on, go) { document.body.classList.toggle('qa-on', on); op.forEach(function (o) { if (o.closest('.qk')) o.hidden = on; else o.setAttribute('aria-expanded', on); }); if (go && on) $('[name=name]', qa).focus(); };
+    var shut = false; try { shut = sessionStorage.getItem(QK) === '0'; } catch (e) {}
+    sh(innerWidth > 980 && !shut);
+    op.forEach(function (o) { o.addEventListener('click', function () { sh(!document.body.classList.contains('qa-on'), true); }); });
+    $('[data-qa-x]').addEventListener('click', function () { sh(false); try { sessionStorage.setItem(QK, '0'); } catch (e) {} });
+  }
+
   // 상담 전화 요청
-  var f = $('[data-ask]');
-  if (f) f.addEventListener('submit', function (e) {
+  $$('[data-ask]').forEach(function (f) { f.addEventListener('submit', function (e) {
     e.preventDefault(); var d = Object.fromEntries(new FormData(f)), msg = $('.form-msg', f);
     if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(d.tel.replace(/\s/g, ''))) { msg.textContent = '연락처를 다시 확인해 주세요.'; f.elements.tel.focus(); return; }
     if (f.dataset.endpoint) { fetch(f.dataset.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).then(function (r) { if (!r.ok) throw 0; msg.textContent = '접수했습니다. 진료시간에 전화드리겠습니다.'; f.reset(); }).catch(function () { msg.textContent = '접수하지 못했습니다. 전화 1833-7773으로 문의해 주세요.'; }); return; }
     var x = load(); x.inbox = x.inbox || []; x.inbox.unshift({ no: Date.now(), at: new Date().toLocaleString('ko-KR'), name: d.name, tel: d.tel, topic: d.topic, time: d.time, where: $('main h1').textContent, src: visit.src, link: linkId(), st: '신규' });
     var al = x.alert || {}, mk = function (t) { return String(t || '').replace(/^(\d{2,4})-?\d{3,4}-?(\d{4})$/, '$1-****-$2'); }; [[al.sk, '담당자 알림', '카카오 알림톡', al.to], [al.ss, '담당자 알림', '문자', al.to], [al.gk, '신청자 안내', '카카오 알림톡', d.tel], [al.gs, '신청자 안내', '문자', d.tel]].forEach(function (z) { if (z[0]) (x.sent = x.sent || []).unshift({ at: new Date().toLocaleString('ko-KR'), kind: z[1], ch: z[2], to: mk(z[3]), res: '시안이라 보내지 않음' }); });
     msg.textContent = save(x) ? '시안이라 병원에는 전달되지 않습니다. 관리자의 상담 신청에서 확인하실 수 있습니다.' : '저장하지 못했습니다.'; f.reset(); log('ask', d.topic);
-  });
+  }); });
 })();
