@@ -24,7 +24,7 @@
   var OK = '저장했습니다. 이 브라우저에서 홈페이지를 새로 열면 보입니다.', FULL = '저장하지 못했습니다. 저장 공간을 확인해 주세요.', EX = ' <small class="ex">예시</small>';
 
   // 묶음·순서·이름은 기준 관리자와 같다. 이 병원에만 있는 메뉴는 콘텐츠 끝에 둔다
-  var MENU = [['home', '대시보드'], ['', '고객'], ['inbox', '상담 신청'], ['alerts', '알림 설정'], ['members', '회원'], ['', '콘텐츠', 1], ['stories', '치료 전후사례', 1], ['doctors', '의료진', 1], ['notice', '공지사항', 1], ['faq', '자주 묻는 질문', 1], ['tv', '자연삶TV', 1], ['programs', '힐링 프로그램', 1], ['meals', '식단 사진', 1], ['', '분석'], ['monitor', '검색·유입'], ['links', '홍보 링크'], ['', '홈페이지 설정'], ['pages', '진료 페이지'], ['banners', '메인 슬라이드'], ['popups', '팝업'], ['fees', '비급여'], ['hours', '진료시간'], ['footer', '푸터'], ['connect', '외부 연동(그로스AX)'], ['log', '변경 기록'], ['accounts', '계정']];
+  var MENU = [['home', '대시보드'], ['', '고객'], ['inbox', '상담 신청'], ['alerts', '알림 설정'], ['members', '회원'], ['', '콘텐츠', 1], ['stories', '치료 전후사례', 1], ['doctors', '의료진', 1], ['notice', '공지사항', 1], ['faq', '자주 묻는 질문', 1], ['tv', '자연삶TV', 1], ['programs', '힐링 프로그램', 1], ['meals', '항암식이 식단', 1], ['', '분석'], ['monitor', '검색·유입'], ['links', '홍보 링크'], ['', '홈페이지 설정'], ['pages', '진료 페이지'], ['banners', '메인 슬라이드'], ['popups', '팝업'], ['fees', '비급여'], ['hours', '진료시간'], ['footer', '푸터'], ['connect', '외부 연동(그로스AX)'], ['log', '변경 기록'], ['accounts', '계정']];
   var T = window.GXT, ed = null, pgno = {}, tab = { home: '7일' }; // ed: 지금 고치는 항목 {k, id} · pgno: 화면별 쪽 번호 · tab: 화면별 고른 탭
   var CAT = ['암 치료 중 관리', '척추·관절', '교통사고'];
   function U(x) { return /^\//.test(x) ? root + x.slice(1) : x; }
@@ -50,6 +50,10 @@
       f: [['title', '제목', 'text', '', 1], ['date', '날짜', 'date', '', 1], ['text', '내용', 'area'], IMG, ['yt', '유튜브 주소', 'text'], ON], blank: { title: '', text: '', img: '', yt: '', on: true } },
     tv: { store: 'posts', h: '자연삶TV', sub: '유튜브 주소를 붙이거나 영상 파일을 올립니다. 제목에도 의료광고 기준이 적용됩니다.', add: '영상 올리기', order: 1, name: function (x) { return x.title; }, cols: [['날짜', function (x) { return x.date; }]], thumb: 1, page: '/tv/',
       f: [['title', '제목', 'text', '', 1], ['date', '날짜', 'date', '', 1], ['yt', '유튜브 주소', 'text'], ['file', '영상 파일(MP4, 100MB까지)', 'file'], ['img', '표지 사진', 'img', '유튜브 영상은 비워 두면 유튜브 표지를 씁니다.'], ON], blank: { title: '', yt: '', file: '', img: '', on: true } },
+    programs: { store: 'progs', top: 1, h: '힐링 프로그램', sub: '사진과 글을 올리면 힐링 프로그램 게시판에 카드로 보이고, 누르면 글이 열립니다. 사진과 내용이 모두 없는 글은 날짜와 제목만 보입니다.', add: '글쓰기', order: 1, thumb: 1, name: function (x) { return x.name; }, cols: [['날짜', function (x) { return x.date; }]], page: '/program/',
+      f: [['name', '제목', 'text', '', 1], ['date', '날짜', 'date', '', 1], ['text', '내용', 'area', '빈 줄을 넣으면 문단이 나뉩니다.'], ['img', '대표 사진', 'img', '목록에 보이는 사진입니다.'], ['img2', '사진 2', 'img'], ['img3', '사진 3', 'img'], ['img4', '사진 4', 'img'], ['agree', '사진에 나온 분의 동의를 받았거나, 사람이 나오지 않는 사진입니다', 'ck'], ON], blank: { name: '', text: '', img: '', img2: '', img3: '', img4: '', agree: false, on: true } },
+    meals: { store: 'menus', top: 1, h: '항암식이 식단', sub: '식단 사진과 메뉴를 올립니다. 홈페이지에서 사진을 누르면 메뉴가 함께 보입니다. 첫 화면에는 위에서부터 여덟 개가 나옵니다.', add: '식단 올리기', order: 1, thumb: 1, name: function (x) { return x.date + ' ' + x.type; }, cols: [['메뉴', function (x) { return (x.menu || []).slice(0, 4).join(', ') || '적기 전'; }]], page: '/life/',
+      f: [['date', '날짜', 'date', '', 1], ['type', '식사', 'sel', [['조식', '조식'], ['중식', '중식'], ['석식', '석식'], ['간식', '간식']]], ['menu', '메뉴', 'lines', '한 줄에 하나씩 적습니다. 예: 아욱국'], IMG, ON], blank: { type: '중식', menu: [], img: '', on: true } },
     stories: { store: 'posts', h: '치료 전후사례', sub: '홈페이지의 호전사례 쪽에 올라가고, 병원이 확인한 회원에게만 보입니다. 회원 전용이어도 의료광고로 볼 수 있어 심의와 환자 동의를 확인한 글만 저장됩니다.', add: '새 사례 등록', order: 1, cat: CAT, name: function (x) { return x.title; }, cols: [['분류', function (x) { return x.cat || CAT[0]; }], ['날짜', function (x) { return x.date; }]], page: '/stories/',
       f: [['title', '제목', 'text', '', 1], ['date', '날짜', 'date', '', 1], ['cat', '분류', 'sel', CAT.map(function (x) { return [x, x]; })], ['text', '내용', 'area'], IMG, ['ad', '의료광고 심의 또는 법률 확인을 마쳤습니다', 'ck'], ['agree', '환자의 서면 동의를 받았고 이름과 얼굴을 가렸습니다', 'ck'], ON], blank: { title: '', text: '', img: '', cat: CAT[0], ad: false, agree: false, on: true } }
   };
@@ -81,7 +85,7 @@
       if (f[2] === 'lines') return '<label class="wide">' + t + '<textarea name="' + n + '" rows="8">' + esc((v || []).join('\n')) + '</textarea>' + h + '</label>';
       if (f[2] === 'sel') return '<label>' + t + '<select name="' + n + '">' + f[3].map(function (o) { return '<option value="' + o[0] + '"' + (String(v) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
       if (f[2] === 'ck') return '<label class="ck wide"><input type="checkbox" name="' + n + '"' + (v ? ' checked' : '') + '> ' + t + '</label>';
-      if (f[2] === 'img') return '<label>' + t + '<input type="file" name="' + n + '" accept="image/*">' + h + (v ? '<span class="hint">지금 사진이 있습니다. 새로 고르면 바뀝니다.</span>' : '') + '</label>' + (v ? '<label class="ck"><input type="checkbox" name="noimg"> 사진 빼기</label>' : '') + (c.store === 'banners' ? '<div class="wide lib"><b>사진 보관함에서 고르기</b><div>' + library().map(function (u, i) { return '<label><input type="radio" name="lib" value="' + i + '"><img src="' + esc(src(u)) + '" alt="보관함 사진 ' + (i + 1) + '"></label>'; }).join('') + '</div></div>' : '');
+      if (f[2] === 'img') return '<label>' + t + '<input type="file" name="' + n + '" accept="image/*">' + h + (v ? '<span class="hint">지금 사진이 있습니다. 새로 고르면 바뀝니다.</span>' : '') + '</label>' + (v ? '<label class="ck"><input type="checkbox" name="no' + n + '"> ' + t + ' 빼기</label>' : '') + (c.store === 'banners' ? '<div class="wide lib"><b>사진 보관함에서 고르기</b><div>' + library().map(function (u, i) { return '<label><input type="radio" name="lib" value="' + i + '"><img src="' + esc(src(u)) + '" alt="보관함 사진 ' + (i + 1) + '"></label>'; }).join('') + '</div></div>' : '');
       if (f[2] === 'file') return '<label>' + t + '<input type="file" name="' + n + '" accept="video/mp4,video/webm">' + (v ? '<span class="hint">올린 영상이 있습니다.</span>' : '') + '</label>' + (v ? '<label class="ck"><input type="checkbox" name="nofile"> 올린 영상 빼기</label>' : '');
       return '<label>' + t + '<input type="' + (f[2] === 'date' ? 'date' : 'text') + '" name="' + n + '" value="' + esc(v) + '"' + q + ' maxlength="200">' + h + '</label>';
     }).join('') + (EDITOR() ? '<p class="wide hint">저장하면 승인 대기로 들어갑니다. 관리자가 확인한 뒤 홈페이지에 보입니다.</p>' : '') + '<p class="wide acts"><button class="btn btn-p">저장</button><button class="btn btn-o" type="button" data-cancel>취소</button></p><p class="msg" role="status"></p></form>';
@@ -113,18 +117,20 @@
       if (x.from && x.to && x.from > x.to) return say(m, '끝나는 날이 시작일보다 빠릅니다.', 1);
       if (k === 'stories' && x.on && !(x.ad && x.agree)) return say(m, '심의와 환자 동의를 모두 확인해야 보이게 저장할 수 있습니다.', 1);
       if (EDITOR()) { if (old && !old.wait) return say(m, '승인 대기인 글만 고칠 수 있습니다.', 1); x.on = false; x.wait = true; } else if (x.on) x.wait = false;
-      if (d.noimg) x.img = ''; if (d.lib) x.img = library()[+d.lib]; if (d.nofile) x.file = '';
+      c.f.forEach(function (q) { if (q[2] === 'img' && d['no' + q[0]]) x[q[0]] = ''; }); if (d.lib) x.img = library()[+d.lib]; if (d.nofile) x.file = '';
       var im = f.elements.img && f.elements.img.files[0], vf = f.elements.file && f.elements.file.files[0];
       if (vf && vf.size > 104857600) return say(m, '영상은 100MB까지 올릴 수 있습니다.', 1);
       if (vf && !/^video\//.test(vf.type)) return say(m, '영상 파일을 올려 주세요.', 1);
       if (old && !x.on && last(old)) return say(m, ONE, 1);
-      if (k === 'doctors' && !x.img && !im) return say(m, '사진을 올려 주세요.', 1);
+      if ((k === 'doctors' || k === 'meals') && !x.img && !im) return say(m, '사진을 올려 주세요.', 1);
+      var ims = c.f.filter(function (q) { return q[2] === 'img' && f.elements[q[0]].files[0]; }).map(function (q) { return q[0]; });
+      if (k === 'programs' && (ims.length || x.img || x.img2 || x.img3 || x.img4) && !x.agree) return say(m, '사진에 나온 분의 동의를 확인해 주세요. 사람이 없는 사진도 확인란을 눌러 주시면 됩니다.', 1);
       if (k === 'popups' && !x.title && !x.text && !x.img && !im) return say(m, '제목이나 그림 가운데 하나는 있어야 합니다.', 1);
       if (k === 'tv' && !x.yt && !x.file && !vf) return say(m, '유튜브 주소나 영상 파일을 넣어 주세요.', 1);
-      if (im) jobs.push(new Promise(function (ok, no) { shrink(im, function (u) { if (!u) return no('사진을 읽지 못했습니다. JPG나 PNG로 올려 주세요.'); x.img = u; ok(); }); }));
+      ims.forEach(function (n) { jobs.push(new Promise(function (ok, no) { shrink(f.elements[n].files[0], function (u) { if (!u) return no('사진을 읽지 못했습니다. JPG나 PNG로 올려 주세요.'); x[n] = u; ok(); }); })); });
       if (vf) jobs.push(T.putFile(x.id, vf).then(function () { x.file = x.id; }, function () { throw FULL; }));
       say(m, '저장하고 있습니다.');
-      Promise.all(jobs).then(function () { var ok = edit(k, (old ? '고침: ' : '추가: ') + c.name(x), function (L) { if (old) L[L.indexOf(by(L, old.id))] = x; else if (c.store === 'posts') L.unshift(x); else L.push(x); }); if (!ok) return say(m, FULL, 1); ed = null; re(); }, function (e) { say(m, typeof e === 'string' ? e : FULL, 1); });
+      Promise.all(jobs).then(function () { var ok = edit(k, (old ? '고침: ' : '추가: ') + c.name(x), function (L) { if (old) L[L.indexOf(by(L, old.id))] = x; else if (c.store === 'posts' || c.top) L.unshift(x); else L.push(x); }); if (!ok) return say(m, FULL, 1); ed = null; re(); }, function (e) { say(m, typeof e === 'string' ? e : FULL, 1); });
     });
   }
 
@@ -132,8 +138,7 @@
   var ST = ['신규', '연락함', '완료', '스팸'];
   function waits(s) { // 승인을 기다리는 글: [구분, 제목, 화면]
     var L = (s.drafts || []).filter(function (d) { return !d.ok; }).map(function (d) { return ['자주 묻는 질문', d.q, 'faq']; });
-    ['doctors', 'notice', 'tv'].forEach(function (k) { listOf(C[k], k, s).forEach(function (x) { if (x.wait) L.push([C[k].h, C[k].name(x), k]); }); });
-    (s.programs || []).forEach(function (x) { if (x.wait) L.push(['힐링 프로그램', x.name, 'programs']); }); (s.meals || []).forEach(function (x) { if (x.wait) L.push(['식단 사진', x.date + ' ' + x.type, 'meals']); });
+    ['doctors', 'notice', 'tv', 'programs', 'meals'].forEach(function (k) { listOf(C[k], k, s).forEach(function (x) { if (x.wait) L.push([C[k].h, C[k].name(x), k]); }); });
     return L;
   }
   function checks(s) { return listOf(C.stories, 'stories', s).filter(function (x) { return x.wait || !(x.ad && x.agree); }).map(function (x) { return ['치료 전후사례', x.title + (x.ad ? '' : ' · 의료광고 확인 남음') + (x.agree ? '' : ' · 환자 동의 남음'), 'stories']; }); }
@@ -181,7 +186,7 @@
       var L = s.members || [], P = paged('members', L);
       return head('회원', '치료 전후사례를 볼 회원입니다. 확인한 회원만 글을 볼 수 있습니다.') + table('', ['이름', '이메일', '가입 방법', '구분', '가입일', '관리'], P.L.map(function (x) { return tds([esc(x.name), esc(x.email), '이메일', x.ok ? '확인함' : '확인 전', esc(x.at), '<button class="linkish" data-mok="' + esc(x.email) + '">' + (x.ok ? '확인 취소' : '확인하기') + '</button> <button class="linkish" data-mrm="' + esc(x.email) + '">삭제</button>']); }), '가입 신청이 없습니다. 호전사례 쪽에서 시험으로 신청해 보실 수 있습니다.') + P.nav;
     },
-    banners: crud('banners'), doctors: crud('doctors'), notice: crud('notice'), tv: crud('tv'), stories: crud('stories'),
+    banners: crud('banners'), doctors: crud('doctors'), notice: crud('notice'), tv: crud('tv'), programs: crud('programs'), meals: crud('meals'), stories: crud('stories'),
     popups: function (s) {
       var n = s.notice || {}, t = today(), st = !n.text ? '적기 전' : !n.on ? '숨김' : n.to && n.to < t ? '기간 끝남' : n.from && n.from > t ? '예정' : '보임';
       return crud('popups')(s) + '<form class="fm" id="f-n"><h2>한 줄 띠 <span class="st">' + st + '</span></h2><label class="wide">내용<input name="text" maxlength="60" value="' + esc(n.text) + '" placeholder="예: 1월 1일은 휴진입니다"></label><label>시작일<input type="date" name="from" value="' + esc(n.from) + '"></label><label>끝나는 날<input type="date" name="to" value="' + esc(n.to) + '"></label><label class="ck wide"><input type="checkbox" name="on"' + (n.on ? ' checked' : '') + '> 홈페이지에 보이기</label><button class="btn btn-p">한 줄 띠 저장</button><p class="msg" role="status"></p></form>';
@@ -214,13 +219,6 @@
       var f = Object.assign({}, SEED.foot, s.foot);
       return head('푸터', '홈페이지 맨 아래의 병원 정보를 바꿉니다. 전화번호를 바꾸면 모든 쪽의 전화 버튼과 문장 속 번호도 바뀝니다. 오시는 길 쪽의 주소와 약도는 따로 고쳐야 합니다.') +
         '<form class="fm" id="f-f"><label>의료기관 이름<input name="name" maxlength="40" required value="' + esc(f.name) + '"></label><label>대표자<input name="ceo" maxlength="20" required value="' + esc(f.ceo) + '"></label><label class="wide">주소<input name="addr" maxlength="100" required value="' + esc(f.addr) + '"></label><label>전화<input name="tel" maxlength="13" required value="' + esc(f.tel) + '"></label><label>사업자등록번호<input name="biz" maxlength="12" required value="' + esc(f.biz) + '"></label><button class="btn btn-p">저장</button><p class="msg" role="status"></p></form>';
-    },
-    meals: function (s) {
-      return head('식단 사진', '사진 한 장과 날짜만 있으면 됩니다. 휴대폰에서 찍은 사진도 자동으로 크기를 줄입니다.') + '<form class="fm" id="f-m"><label>사진<input type="file" name="img" accept="image/*" required></label><label>날짜<input type="date" name="date" value="' + today() + '" required></label><label>식사<select name="type"><option>조식</option><option selected>중식</option><option>석식</option></select></label><button class="btn btn-p">식단 올리기</button><p class="msg" role="status"></p></form><h2>올린 식단</h2><div class="mthumb">' + (s.meals || []).map(function (m, i) { return '<div><img src="' + esc(m.img) + '" alt=""><span>' + esc(m.date + ' ' + m.type) + (m.on === false ? ' · 승인 대기' : '') + '</span> ' + (m.on === false && !EDITOR() ? '<button class="linkish" data-mshow="' + i + '">보이기</button> ' : '') + (EDITOR() && !m.wait ? '' : '<button class="linkish" data-mdel="' + i + '">내리기</button>') + '</div>'; }).join('') + SEED.meals.map(function (m) { return '<div><img src="' + root + 'img/meal-' + m[0] + '.jpg" alt=""><span>' + m[1] + ' ' + m[2] + '</span></div>'; }).join('') + '</div>';
-    },
-    programs: function (s) {
-      var L = (s.programs || []).concat(SEED.programs.map(function (p) { return { date: p[1], name: p[2] }; })), N = (s.programs || []).length;
-      return head('힐링 프로그램', '수업 이름과 날짜, 사진을 올립니다. 환자 얼굴이 보이는 사진은 동의를 받은 뒤 올립니다.') + '<form class="fm" id="f-p"><label>날짜<input type="date" name="date" value="' + today() + '" required></label><label>수업 이름<input name="name" maxlength="40" required></label><label>사진<input type="file" name="img" accept="image/*"></label><label class="ck"><input type="checkbox" name="agree"> 사진에 나온 분의 동의를 받았습니다</label><button class="btn btn-p">수업 올리기</button><p class="msg" role="status"></p></form><h2>지난 수업</h2>' + table('', ['날짜', '수업', '상태', '관리'], L.map(function (p, i) { return tds([esc(p.date), esc(p.name), p.on === false ? '승인 대기' : '보임', i < N ? (p.on === false && !EDITOR() ? '<button class="linkish" data-pshow="' + i + '">보이기</button> ' : '') + (EDITOR() && !p.wait ? '' : '<button class="linkish" data-pdel="' + i + '">내리기</button>') : '']); }), '');
     },
     faq: function (s) {
       return head('자주 묻는 질문', '새 질문과 답을 초안으로 저장합니다. 원장님 확인함으로 바꾸면 자주 묻는 질문 쪽에 나옵니다. 진료 쪽의 질문은 진료 페이지에서 고칩니다.') + '<form class="fm" id="f-q"><label class="wide">질문<input name="q" required maxlength="80"></label><label class="wide">답<textarea name="a" rows="4" required></textarea></label><button class="btn btn-p">초안 저장</button><p class="msg" role="status"></p></form>' + (s.drafts || []).map(function (d, i) { return '<div class="card"><p class="q">' + esc(d.q) + '<span class="st' + (d.ok ? ' ok' : '') + '">' + (d.ok ? '원장님 확인함' : '승인 대기') + '</span></p><p>' + esc(d.a) + '</p>' + (d.ok || EDITOR() ? '' : '<button class="btn btn-o" data-ok="' + i + '">원장님 확인함으로 바꾸기</button> ') + (d.ok && EDITOR() ? '' : '<button class="linkish" data-qdel="' + i + '">지우기</button>') + '</div>'; }).join('') +
@@ -309,18 +307,7 @@
     each('[data-mok]', function (b) { put('회원 확인 바꿈', function (s) { s.members.forEach(function (x) { if (x.email === b.dataset.mok) x.ok = !x.ok; }); }); go(); });
     each('[data-mrm]', function (b) { if (!sure(b)) return; put('회원 삭제', function (s) { s.members = s.members.filter(function (x) { return x.email !== b.dataset.mrm; }); }); go(); });
     // 콘텐츠
-    var DR = EDITOR() ? { on: false, wait: true } : {};
-    on('#f-m', function (d, m, f) { shrink(f.elements.img.files[0], function (img) { if (!img) return say(m, '사진을 읽지 못했습니다. JPG나 PNG로 올려 주세요.', 1); if (!put('식단 사진 올림: ' + d.date + ' ' + d.type, function (s) { s.meals = s.meals || []; s.meals.unshift(Object.assign({ img: img, date: d.date, type: d.type }, DR)); })) return say(m, FULL, 1); go(); say($('#f-m .msg'), DR.wait ? '승인 대기로 올렸습니다.' : OK); }); });
-    on('#f-p', function (d, m, f) {
-      if (stop(m, d.name)) return; var im = f.elements.img.files[0]; if (im && !d.agree) return say(m, '사진에 나온 분의 동의를 확인해 주세요. 사람이 없는 사진도 확인란을 눌러 주시면 됩니다.', 1);
-      var fin = function (u) { if (im && !u) return say(m, '사진을 읽지 못했습니다. JPG나 PNG로 올려 주세요.', 1); if (!put('프로그램 올림: ' + d.name, function (s) { s.programs = s.programs || []; s.programs.unshift(Object.assign({ date: d.date, name: d.name, img: u || '' }, DR)); })) return say(m, FULL, 1); go(); say($('#f-p .msg'), DR.wait ? '승인 대기로 올렸습니다.' : OK); };
-      if (im) shrink(im, fin); else fin('');
-    });
     on('#f-q', function (d, m) { if (stop(m, d.q + ' ' + d.a)) return; put('질문 초안: ' + d.q, function (s) { s.drafts = s.drafts || []; s.drafts.unshift({ q: d.q, a: d.a }); }); go(); });
-    each('[data-pshow]', function (b) { put('프로그램 보이기', function (s) { var x = s.programs[+b.dataset.pshow]; delete x.on; delete x.wait; }); go(); });
-    each('[data-mshow]', function (b) { put('식단 사진 보이기', function (s) { var x = s.meals[+b.dataset.mshow]; delete x.on; delete x.wait; }); go(); });
-    each('[data-pdel]', function (b) { put('프로그램 기록 내림', function (s) { s.programs.splice(+b.dataset.pdel, 1); }); go(); });
-    each('[data-mdel]', function (b) { put('식단 사진 내림', function (s) { s.meals.splice(+b.dataset.mdel, 1); }); go(); });
     each('[data-qdel]', function (b) { if (!sure(b)) return; put('질문 초안 지움', function (s) { s.drafts.splice(+b.dataset.qdel, 1); }); go(); });
     each('[data-ok]', function (b) { put('질문 원장님 확인', function (s) { s.drafts[+b.dataset.ok].ok = true; }); go(); });
     // 분석

@@ -62,15 +62,19 @@
     if (b) b.innerHTML = D.map(function (d) { return T.drFull(d, U, $('.preview-bar') ? { days: '<span class="pending">확인 필요</span>', kind: d.ask ? ' <span class="pending">확인 필요</span>' : '' } : {}); }).join('');
     if (j) j.innerHTML = D.map(function (d) { return '<a href="#' + esc(d.id) + '">' + esc(d.name) + '</a>'; }).join('');
   }
-  $$('[data-meals]').forEach(function (el) {
-    var ML = (s.meals || []).filter(function (m) { return m.on !== false; }); if (!ML.length) return;
-    ML.slice().reverse().forEach(function (m) { el.insertAdjacentHTML('afterbegin', '<figure class="meal"><img src="' + esc(m.img) + '" alt="' + esc(m.date + ' ' + m.type) + ' 환자 식단"><figcaption><time datetime="' + esc(m.date) + '">' + (+m.date.slice(5, 7)) + '월 ' + (+m.date.slice(8)) + '일</time> ' + esc(m.type) + '</figcaption></figure>'); });
-    while (el.children.length > +el.dataset.meals) el.lastElementChild.remove();
-  });
+  // 식단과 힐링 프로그램: 관리자에서 저장한 목록으로 다시 그린다
+  if (s.menus) $$('[data-meals]').forEach(function (el) { el.innerHTML = s.menus.filter(function (m) { return m.on !== false; }).slice(0, +el.dataset.meals).map(function (m) { return T.meal(m, U); }).join(''); });
+  var pg = $('[data-progs]');
+  if (pg) {
+    var PL = (s.progs || JSON.parse($('[data-pv]').dataset.list)).filter(function (p) { return p.on !== false; }), PC = PL.filter(function (p) { return p.img || p.text; }), PT = PL.filter(function (p) { return !p.img && !p.text; }), pv = $('[data-pv]'), pl = $('[data-pl]');
+    if (s.progs) { pg.innerHTML = PC.map(function (p) { return T.prog(p, U); }).join(''); var pm = $('[data-progs-more]'); pm.innerHTML = PT.map(function (p) { return '<li><time datetime="' + esc(p.date) + '">' + esc(p.date.replace(/-/g, '.')) + '</time>' + esc(p.name) + '</li>'; }).join(''); pm.closest('.pg-old').hidden = !PT.length; }
+    var more = $('[data-pgmore]'), lim = 9, cut = function () { Array.prototype.forEach.call(pg.children, function (e, i) { e.hidden = i >= lim; }); more.hidden = pg.children.length <= lim; }; more.onclick = function () { lim += 9; cut(); }; cut();
+    var turn = function (first) { var id = location.hash.slice(1), i = -1; PC.forEach(function (p, k) { if (p.id === id) i = k; }); pv.hidden = i < 0; pl.hidden = i >= 0; pv.innerHTML = i < 0 ? '' : T.progView(PC[i], U, PC[i + 1], PC[i - 1]); if (i >= 0) { pv.scrollIntoView(); $('h2', pv).focus({ preventScroll: true }); } else if (!first && id === 'list') pl.scrollIntoView(); };
+    addEventListener('hashchange', function () { turn(); }); turn(true);
+  }
 
   if (s.fees) $$('[data-fee]').forEach(function (el) { var v = s.fees[el.dataset.fee]; if (v) el.textContent = v; });
   if (s.feeDate) $$('[data-feedate]').forEach(function (el) { el.textContent = s.feeDate; });
-  var pm = $('[data-progs-more]'), pg = $('[data-progs]'); if (pm && s.programs) s.programs.filter(function (p) { return p.on !== false; }).reverse().forEach(function (p) { if (p.img) pg.insertAdjacentHTML('afterbegin', T.prog(p, U)); else pm.insertAdjacentHTML('afterbegin', '<li><time datetime="' + esc(p.date) + '">' + esc(p.date.replace(/-/g, '.')) + '</time>' + esc(p.name) + '</li>'); });
   var fx = $('[data-faq-extra]'), ok = (s.drafts || []).filter(function (d) { return d.ok; }); if (fx && ok.length) { fx.hidden = false; $('.faq', fx).innerHTML = ok.map(function (d) { return '<details><summary>' + esc(d.q) + '</summary><p>' + esc(d.a) + '</p></details>'; }).join(''); }
 
   // 메인 배너
@@ -155,6 +159,19 @@
     b.forEach(function (x) { x.addEventListener('click', function () { var c = L.children, step = c.length > 1 ? c[1].offsetLeft - c[0].offsetLeft : L.clientWidth; L.scrollBy({ left: step * x.dataset.r, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
     L.addEventListener('scroll', at, { passive: true }); addEventListener('resize', at); addEventListener('load', at); at();
   });
+  // 사진 크게 보기: 같은 묶음([data-gal]) 안에서 이전·다음으로 넘긴다. 식단은 메뉴도 함께 보인다
+  var vw, vL, vi; function view(i) {
+    vi = (i + vL.length) % vL.length; var b = vL[vi], im = $('img', b), m = (b.dataset.menu || '').split('/').filter(Boolean);
+    $('.vw-p', vw).innerHTML = '<img src="' + esc(im.currentSrc || im.src) + '" alt="' + esc(im.alt) + '">'; $('.vw-t', vw).innerHTML = '<h2>' + esc(b.dataset.cap) + '</h2>' + (m.length ? '<ul>' + m.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '');
+    vw.classList.toggle('has-menu', !!m.length); $('.vw-n', vw).textContent = (vi + 1) + ' / ' + vL.length; $$('.vw [data-v]').forEach(function (x) { x.hidden = vL.length < 2; });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-zoom]'); if (!b) return;
+    if (!vw) { vw = document.createElement('dialog'); vw.className = 'vw'; vw.setAttribute('aria-label', '사진 크게 보기'); vw.innerHTML = '<div class="vw-in"><div class="vw-p"></div><div class="vw-t"></div></div><div class="vw-c"><button type="button" data-v="-1">이전</button><span class="vw-n"></span><button type="button" data-v="1">다음</button><button type="button" data-vx>닫기</button></div>'; document.body.appendChild(vw);
+      vw.addEventListener('click', function (q) { var v = q.target.closest('[data-v]'); if (v) view(vi + +v.dataset.v); else if (q.target === vw || q.target.closest('[data-vx]')) vw.close(); }); vw.addEventListener('keydown', function (q) { if (q.key === 'ArrowLeft') view(vi - 1); if (q.key === 'ArrowRight') view(vi + 1); });
+      var sx; vw.addEventListener('touchstart', function (q) { sx = q.touches[0].clientX; }, { passive: true }); vw.addEventListener('touchend', function (q) { var dx = q.changedTouches[0].clientX - sx; if (Math.abs(dx) > 50) view(vi + (dx < 0 ? 1 : -1)); }, { passive: true }); }
+    vL = Array.prototype.slice.call((b.closest('[data-gal]') || b.parentNode).querySelectorAll('[data-zoom]')); view(vL.indexOf(b)); vw.showModal();
+  });
   // 병실 사진 바꿔 보기
   $$('[data-tabs]').forEach(function (B) { var b = B.querySelectorAll('.st-b button'), g = B.querySelectorAll('.st-r figure'); b.forEach(function (x, i) { x.addEventListener('click', function () { b.forEach(function (y, k) { y.setAttribute('aria-pressed', k === i); g[k].hidden = k !== i; }); }); }); });
   $$('[data-top]').forEach(function (x) { x.addEventListener('click', function () { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }); });
@@ -166,6 +183,10 @@
     var QK = 'jayeonsarm.qa', op = $$('[data-qa-open]'), sh = function (on, go) { document.body.classList.toggle('qa-on', on); op.forEach(function (o) { if (o.closest('.qk')) o.hidden = on; else o.setAttribute('aria-expanded', on); }); if (go && on) $('[name=name]', qa).focus(); };
     var shut = false; try { shut = sessionStorage.getItem(QK) === '0'; } catch (e) {}
     sh(innerWidth > 980 && !shut);
+    // 첫 화면 맨 위에서는 상담 칸을 크게 보여 준다
+    if (page === '/') { var lg = function () { document.body.classList.toggle('qa-lg', scrollY < 80); }; addEventListener('scroll', lg, { passive: true }); lg();
+      // 한 줄 띠가 켜져도 배너가 화면 아래 끝에 맞게 높이를 잰다
+      var mv = $('.main-v'), fit = function () { mv.style.removeProperty('--hh'); if (innerWidth > 980) mv.style.setProperty('--hh', Math.round(innerHeight - mv.getBoundingClientRect().top - scrollY) + 'px'); }; addEventListener('resize', fit); addEventListener('load', fit); fit(); }
     op.forEach(function (o) { o.addEventListener('click', function () { sh(!document.body.classList.contains('qa-on'), true); }); });
     $('[data-qa-x]').addEventListener('click', function () { sh(false); try { sessionStorage.setItem(QK, '0'); } catch (e) {} });
   }
